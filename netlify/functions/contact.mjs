@@ -1,6 +1,7 @@
 //  * 3. Return a consistent response for the frontend
 //  */
 import { createClient } from '@supabase/supabase-js';
+import { notifySubmission } from '../lib/notify.mjs';
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
@@ -71,6 +72,15 @@ export const handler = async (event) => {
                 body: JSON.stringify({ message: 'Failed to save your message. Please try again or email info@awaitsi.co.za.' }),
             };
         }
+
+        // 4. Email Awaitsi a copy. A failed email does not fail the submission.
+        await notifySubmission('contact', {
+            name,
+            email,
+            phone,
+            projectType,
+            message: message || description,
+        });
 
         return {
             statusCode: 200,

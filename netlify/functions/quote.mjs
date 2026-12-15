@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { notifySubmission } from '../lib/notify.mjs';
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
@@ -77,6 +78,8 @@ export const handler = async (event) => {
                 };
             }
 
+            await notifySubmission('assessment', { name, email, score: score ?? undefined, description });
+
             return {
                 statusCode: 200,
                 headers: { 'Content-Type': 'application/json' },
@@ -105,6 +108,8 @@ export const handler = async (event) => {
                 body: JSON.stringify({ message: 'Failed to save your quote request. Please try again or email info@awaitsi.co.za.' }),
             };
         }
+
+        await notifySubmission('quote', { name, email, phone, projectType, businessStage, budget, description });
 
         return {
             statusCode: 200,

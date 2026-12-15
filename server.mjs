@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
+import { notifySubmission } from './netlify/lib/notify.mjs';
 
 dotenv.config();
 
@@ -82,8 +83,10 @@ app.post(['/api/quote', '/quote'], async (req, res) => {
             throw error;
         }
 
-        res.status(200).json({ 
-            message: 'Quote request stored successfully!', 
+        await notifySubmission('quote', { name, email, phone, projectType, businessStage, budget, description });
+
+        res.status(200).json({
+            message: 'Quote request stored successfully!',
             status: 'success',
             data 
         });
@@ -128,8 +131,10 @@ app.post('/api/contact', async (req, res) => {
             throw error;
         }
 
-        res.status(200).json({ 
-            message: 'Message sent successfully!', 
+        await notifySubmission('contact', { name, email, phone, projectType, message });
+
+        res.status(200).json({
+            message: 'Message sent successfully!',
             status: 'success',
             data 
         });
