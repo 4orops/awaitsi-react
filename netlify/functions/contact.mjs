@@ -26,6 +26,14 @@ export const handler = async (event) => {
         const { name, email, phone, projectType, message, businessStage, budget, description } = payload;
 
         // 1. Core Validation
+        if (payload.consent !== true) {
+            return {
+                statusCode: 400,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: 'Please tick the consent box so we may use your details.' }),
+            };
+        }
+
         if (!name || !email || (!message && !description)) {
             return {
                 statusCode: 400,

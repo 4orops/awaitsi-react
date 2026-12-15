@@ -55,3 +55,8 @@ test('a send failure is reported, not thrown', async () => {
     const result = await notifySubmission('quote', { name: 'A' }, { env, client });
     assert.deepEqual(result, { sent: false, reason: 'send-failed' });
 });
+
+test('early-access registrations get their own subject label', () => {
+    const { subject } = buildNotification('early-access', { name: 'Lerato' });
+    assert.equal(subject, 'New early-access registration from Lerato');
+});

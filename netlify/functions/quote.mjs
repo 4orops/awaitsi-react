@@ -22,6 +22,14 @@ export const handler = async (event) => {
         const payload = JSON.parse(event.body);
         const { projectType, businessStage, name, email, phone, budget, description } = payload;
 
+        if (payload.consent !== true) {
+            return {
+                statusCode: 400,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: 'Please tick the consent box so we may use your details.' }),
+            };
+        }
+
         if (!name || !email) {
             return {
                 statusCode: 400,
@@ -109,7 +117,8 @@ export const handler = async (event) => {
             };
         }
 
-        await notifySubmission('quote', { name, email, phone, projectType, businessStage, budget, description });
+        const kind = projectType === 'Business Cloud early access' ? 'early-access' : 'quote';
+        await notifySubmission(kind, { name, email, phone, projectType, businessStage, budget, description });
 
         return {
             statusCode: 200,

@@ -27,6 +27,7 @@ const KIND_LABELS = {
     contact: 'contact message',
     quote: 'quote request',
     assessment: 'digital assessment',
+    'early-access': 'early-access registration',
 };
 
 const FIELD_LABELS = [

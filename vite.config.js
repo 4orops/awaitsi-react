@@ -1,13 +1,10 @@
 import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { reactRouter } from '@react-router/dev/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
-  base: '/',
-  build: {
-    outDir: 'dist',
-  },
+  // React Router framework mode: pre-renders every page to build/client (react-router.config.ts).
+  plugins: [reactRouter()],
   server: {
     proxy: {
       '/api': {

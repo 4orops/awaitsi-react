@@ -63,6 +63,10 @@ app.post(['/api/quote', '/quote'], async (req, res) => {
 
     console.log('[QUOTE_REQUEST] Received:', { name, email, projectType });
 
+    if (req.body.consent !== true) {
+        return res.status(400).json({ message: 'Please tick the consent box so we may use your details.', status: 'error' });
+    }
+
     try {
         const { data, error } = await supabase
             .from('quotes')
@@ -83,7 +87,8 @@ app.post(['/api/quote', '/quote'], async (req, res) => {
             throw error;
         }
 
-        await notifySubmission('quote', { name, email, phone, projectType, businessStage, budget, description });
+        const kind = projectType === 'Business Cloud early access' ? 'early-access' : 'quote';
+        await notifySubmission(kind, { name, email, phone, projectType, businessStage, budget, description });
 
         res.status(200).json({
             message: 'Quote request stored successfully!',
@@ -105,6 +110,9 @@ app.post('/api/contact', async (req, res) => {
 
     console.log('[CONTACT_REQUEST] Received:', { name, email, projectType });
 
+    if (req.body.consent !== true) {
+        return res.status(400).json({ message: 'Please tick the consent box so we may use your details.', status: 'error' });
+    }
     // Validation
     if (!name || !email || !message) {
         return res.status(400).json({ 
