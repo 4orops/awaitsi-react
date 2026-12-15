@@ -1,51 +1,76 @@
 import { test, expect } from '@playwright/test';
 
-// Every routed page in src/routes/index.tsx with text from its <h1>.
-const routes = [
-  { path: '/', heading: /Build a Smarter Business/i },
-  { path: '/about', heading: /Building Technology with Heart/i },
-  { path: '/services/digital-systems', heading: /Digital Systems/i },
-  { path: '/services/business-systems', heading: /Business Systems/i },
-  { path: '/services/data-intelligence', heading: /Data & Intelligence/i },
-  { path: '/services/ai-automation', heading: /AI & Automation/i },
-  { path: '/services/digital-transformation', heading: /Digital Transformation/i },
-  { path: '/business-cloud', heading: /Awaitsi Business Cloud/i },
-  { path: '/approach', heading: /Our Approach/i },
-  { path: '/work', heading: /Case Studies/i },
-  { path: '/work/kingspath-transport', heading: /Kingspath Transport/i },
-  { path: '/work/le2-memorials', heading: /LE2 Memorials/i },
-  { path: '/digital-assessment', heading: /How Digital is Your Business/i },
-  { path: '/insights', heading: /Insights/i },
-  { path: '/contact', heading: /Start Your Digital Transformation/i },
-  { path: '/privacy', heading: /Privacy/i },
-  { path: '/terms', heading: /Terms/i },
+/** Every pre-rendered page, with words its H1 must contain. */
+const pages: [string, RegExp][] = [
+  ['/', /Business software built for South Africa/],
+  ['/business-cloud', /One account for your customers, billing and team/],
+  ['/business-cloud/early-access', /Join the early-access list/],
+  ['/pricing', /Plans and prices/],
+  ['/platform', /How Business Cloud is built/],
+  ['/solutions', /Systems we design and build/],
+  ['/solutions/platforms-and-applications', /Platforms and applications/],
+  ['/solutions/business-systems', /Business systems/],
+  ['/solutions/data-and-intelligence', /Data and intelligence/],
+  ['/solutions/ai-and-automation', /AI and automation/],
+  ['/industries', /Who we build for/],
+  ['/insights', /Articles/],
+  ['/insights/closing-the-digital-gap-for-south-african-smes', /Closing the Digital Gap/],
+  ['/about', /Building technology with heart/],
+  ['/contact', /Talk to us/],
+  ['/assessment', /How digital is your business/],
+  ['/privacy', /Privacy Policy/],
+  ['/terms', /Terms of Service/],
 ];
 
-test.describe('Page-by-Page Audit', () => {
-  for (const r of routes) {
-    test(`Page ${r.path} loads cleanly with its h1`, async ({ page }) => {
-      const consoleErrors: string[] = [];
-      page.on('console', (msg) => {
-        if (msg.type() === 'error' && !msg.text().includes('Failed to load resource')) {
-          consoleErrors.push(msg.text());
-        }
-      });
-      page.on('pageerror', (err) => consoleErrors.push(err.message));
-
-      await page.goto(r.path);
-      await expect(page.locator('h1').first()).toContainText(r.heading, { timeout: 20000 });
-
-      // Deep link survives a reload
-      await page.reload();
-      await expect(page.locator('h1').first()).toContainText(r.heading, { timeout: 20000 });
-
-      expect(consoleErrors).toEqual([]);
+test.describe('pages', () => {
+  for (const [path, h1] of pages) {
+    test(`${path} renders with one H1, title and canonical`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      const res = await page.goto(path);
+      expect(res?.status()).toBe(200);
+      await expect(page.locator('h1')).toHaveCount(1);
+      await expect(page.locator('h1')).toContainText(h1);
+      await expect(page).toHaveTitle(/Awaitsi/);
+      const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+      expect(canonical).toBe(`https://awaitsi.co.za${path === '/' ? '' : path}`);
+      expect(errors, 'no uncaught errors').toEqual([]);
     });
   }
 
-  test('Non-existent route shows 404 page with correct content', async ({ page }) => {
-    await page.goto('/unknown-qa-test-route-12345');
-    await expect(page.locator('h1').first()).toContainText('Page Not Found', { timeout: 15000 });
-    await expect(page.locator('#not-found-home-link')).toBeVisible();
+  test('pages are pre-rendered: the HTML contains the content before JavaScript runs', async ({ request }) => {
+    const html = await (await request.get('/pricing')).text();
+    expect(html).toContain('Plans and prices');
+    expect(html).toContain('R350');
+    expect(html).toContain('og:image');
+  });
+
+  test('footer shows the company name and registration number, and no address', async ({ page }) => {
+    await page.goto('/');
+    const footer = page.locator('footer');
+    await expect(footer).toContainText('Awaitsi');
+    await expect(footer).toContainText('2025/714936/07');
+    await expect(footer).not.toContainText('(Pty)');
+  });
+
+  test('no case studies or mobile apps are offered', async ({ page }) => {
+    for (const path of ['/', '/solutions', '/industries', '/about']) {
+      await page.goto(path);
+      const text = (await page.locator('main').innerText()).toLowerCase();
+      expect(text).not.toContain('kingspath');
+      expect(text).not.toContain('case stud');
+      expect(text).not.toContain('mobile app');
+    }
+  });
+
+  test('an unknown URL returns 404 and shows the not-found page', async ({ page }) => {
+    const res = await page.goto('/this-page-does-not-exist');
+    expect(res?.status()).toBe(404);
+    await expect(page.locator('h1')).toHaveText('We could not find that page');
+  });
+
+  test('an unknown solution shows the not-found page', async ({ page }) => {
+    await page.goto('/solutions/not-a-real-solution');
+    await expect(page.locator('h1')).toHaveText('We could not find that page');
   });
 });
