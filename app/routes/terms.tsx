@@ -15,8 +15,8 @@ export const meta = () =>
  * Not yet attorney-approved: remove the notice below once the attorney has signed off.
  * Do not change the wording without the founder's approval.
  *
- * Clause 1.1 in the founder's text also gives the registered address. It is left out here
- * until the founder confirms it may be published (it was previously not to be published).
+ * Clause 1.1 in the founder's text also gives the registered address. The founder decided
+ * (18 December 2026) to leave it out of the website: it is the director's home.
  */
 
 function C({ n, children }: { n: string; children: ReactNode }) {
