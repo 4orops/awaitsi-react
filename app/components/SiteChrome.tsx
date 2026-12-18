@@ -3,7 +3,8 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { Menu, X } from 'lucide-react';
 import { APP_URL, company, footerNav, mainNav } from '../data/site';
 
-const LOGO = '/brand/awaitsi-logo.png';
+/** The founder's SVG logo (viewBox 520 x 450). */
+const LOGO = '/brand/awaitsi-logo.svg';
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -14,7 +15,7 @@ export function SiteHeader() {
     <header className="aw-header">
       <div className="aw-container aw-header__bar">
         <Link to="/" className="aw-header__logo" aria-label="Awaitsi home">
-          <img src={LOGO} alt="Awaitsi" width={45} height={40} />
+          <img src={LOGO} alt="Awaitsi" width={46} height={40} />
         </Link>
         <nav className="aw-nav" aria-label="Main">
           <ul>
@@ -74,7 +75,7 @@ export function SiteFooter() {
     <footer className="aw-footer">
       <div className="aw-container aw-footer__grid">
         <div className="aw-footer__about">
-          <img src={LOGO} alt="Awaitsi" width={63} height={56} loading="lazy" />
+          <img src={LOGO} alt="Awaitsi" width={65} height={56} loading="lazy" />
           <p>Business software for South African organisations.</p>
           <p>
             <a href={`mailto:${company.email}`}>{company.email}</a>
@@ -99,7 +100,8 @@ export function SiteFooter() {
             © {new Date().getFullYear()} {company.name} · Registration number {company.registrationNumber}
           </span>
           <span>
-            <Link to="/privacy">Privacy notice</Link> · <Link to="/terms">Terms</Link>
+            <Link to="/privacy">Privacy policy</Link> · <Link to="/terms">Client terms</Link> ·{' '}
+            <Link to="/terms#general">Refund policy</Link>
           </span>
         </div>
       </div>

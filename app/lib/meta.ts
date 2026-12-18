@@ -50,5 +50,6 @@ export const organizationJsonLd = {
   url: SITE_URL,
   logo: `${SITE_URL}/brand/awaitsi-logo.png`,
   email: 'info@awaitsi.co.za',
+  telephone: '+27655443979',
   identifier: '2025/714936/07',
 };

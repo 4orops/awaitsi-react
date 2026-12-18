@@ -26,6 +26,9 @@ export default function Contact() {
             <p>
               Email: <a href={`mailto:${company.email}`}>{company.email}</a>
             </p>
+            <p>
+              Phone: <a href={company.phoneHref}>{company.phone}</a>
+            </p>
             <p>We work online, so there is no office to visit.</p>
             <p>
               Interested in Business Cloud? <Link to="/business-cloud/early-access">Join the early-access list</Link>{' '}

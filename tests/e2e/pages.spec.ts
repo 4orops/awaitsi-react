@@ -19,7 +19,7 @@ const pages: [string, RegExp][] = [
   ['/contact', /Talk to us/],
   ['/assessment', /How digital is your business/],
   ['/privacy', /Privacy Policy/],
-  ['/terms', /Terms of Service/],
+  ['/terms', /Client Terms/],
 ];
 
 test.describe('pages', () => {
@@ -72,5 +72,20 @@ test.describe('pages', () => {
   test('an unknown solution shows the not-found page', async ({ page }) => {
     await page.goto('/solutions/not-a-real-solution');
     await expect(page.locator('h1')).toHaveText('We could not find that page');
+  });
+  test('client terms show the approved plan table and no home address', async ({ page }) => {
+    await page.goto('/terms');
+    const table = page.locator('table');
+    await expect(table).toContainText('Starter Website (monthly option)');
+    await expect(table).toContainText('Not offered');
+    await expect(table).toContainText('R8,000');
+    // The registered address is the director's home: not published unless the founder approves it.
+    await expect(page.locator('body')).not.toContainText('Fourteen Streams');
+    await expect(page.locator('body')).not.toContainText('Warrenton');
+  });
+
+  test('privacy policy states 12-month retention', async ({ page }) => {
+    await page.goto('/privacy');
+    await expect(page.locator('main')).toContainText('retained for a maximum of 12 months');
   });
 });

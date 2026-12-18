@@ -118,15 +118,19 @@ export default function Pricing() {
             <div>
               <h3>12-month minimum term</h3>
               <p>
-                Every plan runs for at least 12 months from your first payment. After that, it continues until you cancel.
+                Monthly plans have a 12-month minimum term. After 12 months they continue month to month, and cancelling
+                takes effect at the end of the first billing period that ends at least 30 days after you give notice.
               </p>
             </div>
             <div>
-              <h3>30 days' notice</h3>
+              <h3>Yearly plans</h3>
               <p>
-                You can give notice at any time. Your plan ends at the end of the first billing period that is after the
-                minimum term and at least 30 days away.
+                Yearly plans are paid in advance and renew for another year unless you cancel before the renewal date.
               </p>
+            </div>
+            <div>
+              <h3>No user limits</h3>
+              <p>No plan limits the number of users.</p>
             </div>
             <div>
               <h3>No free trial</h3>
@@ -143,7 +147,8 @@ export default function Pricing() {
               <h3>Questions</h3>
               <p>
                 Not sure which plan fits? <Link to="/contact">Ask us</Link> or email{' '}
-                <a href={`mailto:${company.email}`}>{company.email}</a>.
+                <a href={`mailto:${company.email}`}>{company.email}</a>.{' '}
+                The full terms are in <Link to="/terms#hosting">clause 5 of our client terms</Link>.
               </p>
             </div>
           </div>

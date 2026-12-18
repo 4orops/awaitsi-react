@@ -8,7 +8,10 @@ export const meta = () =>
     path: '/privacy',
   });
 
-/** Existing privacy policy text, unchanged (May 2026). Changes need the founder's approval. */
+/**
+ * Privacy policy text. Only change approved so far: retention 12 months (founder, 18 December 2026).
+ * Other changes need the founder's approval.
+ */
 const sections: LegalSection[] = [
   {
     title: 'Introduction',
@@ -39,7 +42,7 @@ const sections: LegalSection[] = [
   },
   {
     title: 'Data Retention',
-    body: 'We retain your personal information only for as long as necessary to fulfil the purposes for which it was collected, or as required by law. Contact form submissions are retained for a maximum of 2 years unless you request deletion sooner.',
+    body: 'We retain your personal information only for as long as necessary to fulfil the purposes for which it was collected, or as required by law. Contact form submissions are retained for a maximum of 12 months unless you request deletion sooner.',
   },
   {
     title: 'Your Rights (POPIA)',
@@ -66,7 +69,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="Last updated: May 2026 · POPIA Compliant"
+      updated="Last updated: December 2026 · POPIA Compliant"
       sections={sections}
       contact={
         <>

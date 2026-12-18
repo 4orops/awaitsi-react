@@ -9,6 +9,9 @@ export const company = {
   name: 'Awaitsi',
   registrationNumber: '2025/714936/07',
   email: 'info@awaitsi.co.za',
+  /** Approved for publication by the founder, 18 December 2026. */
+  phone: '065 544 3979',
+  phoneHref: 'tel:+27655443979',
   /** Business Cloud opens to all businesses in this year. */
   launchYear: 2027,
 } as const;
