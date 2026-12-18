@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildNotification, notificationConfig, notifySubmission } from '../../netlify/lib/notify.mjs';
+import { buildNotification, missingSettings, notificationConfig, notifySubmission } from '../../netlify/lib/notify.mjs';
 
 const env = {
     NOTIFY_SES_REGION: 'af-south-1',
@@ -35,9 +35,34 @@ test('body lists only the fields that were filled in, keeping message line break
     assert.match(text, /Details:\nLine one\nLine two/);
 });
 
-test('skips sending when not configured', async () => {
-    const result = await notifySubmission('contact', { name: 'A' }, { env: {} });
+/** Runs fn while capturing console output of one level. */
+async function capture(level, fn) {
+    const lines = [];
+    const original = console[level];
+    console[level] = (...args) => lines.push(args.join(' '));
+    try { await fn(); } finally { console[level] = original; }
+    return lines.join('\n');
+}
+
+test('lists missing settings by name', () => {
+    assert.deepEqual(missingSettings(env), []);
+    assert.deepEqual(missingSettings({ ...env, NOTIFY_FROM: '', NOTIFY_TO: undefined }), ['NOTIFY_FROM', 'NOTIFY_TO']);
+});
+
+test('skips sending when not configured, and warns which settings are missing', async () => {
+    let result;
+    const log = await capture('warn', async () => {
+        result = await notifySubmission('contact', { name: 'A' }, { env: { ...env, NOTIFY_TO: '' } });
+    });
     assert.deepEqual(result, { sent: false, reason: 'not-configured' });
+    assert.match(log, /\[NOTIFY_SKIPPED\] kind=contact .*missing NOTIFY_TO\b/);
+    assert.doesNotMatch(log, /AKIATEST|secret/);
+});
+
+test('logs the SES message id on success', async () => {
+    const client = { send: async () => ({ MessageId: 'msg-123' }) };
+    const log = await capture('log', () => notifySubmission('quote', { name: 'A' }, { env, client }));
+    assert.match(log, /\[NOTIFY_SENT\] kind=quote region=af-south-1 messageId=msg-123/);
 });
 
 test('sends only to Awaitsi, with the submitter as Reply-To', async () => {
@@ -50,10 +75,19 @@ test('sends only to Awaitsi, with the submitter as Reply-To', async () => {
     assert.equal(sent.FromEmailAddress, env.NOTIFY_FROM);
 });
 
-test('a send failure is reported, not thrown', async () => {
-    const client = { send: async () => { throw Object.assign(new Error('denied'), { name: 'AccessDenied' }); } };
-    const result = await notifySubmission('quote', { name: 'A' }, { env, client });
+test('a send failure is reported and logged, not thrown', async () => {
+    const error = Object.assign(new Error('Email address is not verified.'), {
+        name: 'MessageRejected',
+        $metadata: { httpStatusCode: 400, requestId: 'req-9' },
+    });
+    const client = { send: async () => { throw error; } };
+    let result;
+    const log = await capture('error', async () => {
+        result = await notifySubmission('quote', { name: 'Lerato', email: 'lerato@example.com' }, { env, client });
+    });
     assert.deepEqual(result, { sent: false, reason: 'send-failed' });
+    assert.match(log, /\[NOTIFY_ERROR\] kind=quote region=af-south-1 MessageRejected: Email address is not verified\. \(HTTP 400, request req-9\)/);
+    assert.doesNotMatch(log, /Lerato|lerato@example\.com/);
 });
 
 test('early-access registrations get their own subject label', () => {

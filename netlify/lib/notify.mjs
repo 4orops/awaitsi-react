@@ -42,6 +42,19 @@ const FIELD_LABELS = [
     ['description', 'Details'],
 ];
 
+const REQUIRED_SETTINGS = [
+    'NOTIFY_SES_REGION',
+    'NOTIFY_AWS_ACCESS_KEY_ID',
+    'NOTIFY_AWS_SECRET_ACCESS_KEY',
+    'NOTIFY_FROM',
+    'NOTIFY_TO',
+];
+
+/** Names (never values) of the required variables that are empty or unset. */
+export function missingSettings(env = process.env) {
+    return REQUIRED_SETTINGS.filter((name) => !env[name]);
+}
+
 /** Returns the SES settings, or null when any required variable is missing. */
 export function notificationConfig(env = process.env) {
     const region = env.NOTIFY_SES_REGION;
@@ -128,7 +141,11 @@ function sesClient(config) {
 export async function notifySubmission(kind, fields, { env = process.env, client } = {}) {
     const config = notificationConfig(env);
     if (!config) {
-        console.warn('[NOTIFY_SKIPPED] Email notification is not configured.');
+        // Names only: the values are credentials.
+        console.warn(
+            `[NOTIFY_SKIPPED] kind=${kind} Email not sent: missing ${missingSettings(env).join(', ')}. ` +
+                'Set them for this deploy context in Netlify and redeploy.',
+        );
         return { sent: false, reason: 'not-configured' };
     }
 
@@ -148,13 +165,19 @@ export async function notifySubmission(kind, fields, { env = process.env, client
                 },
             },
         });
-        await (client ?? sesClient(config)).send(command, {
+        const response = await (client ?? sesClient(config)).send(command, {
             abortSignal: AbortSignal.timeout(SEND_TIMEOUT_MS),
         });
+        console.log(`[NOTIFY_SENT] kind=${kind} region=${config.region} messageId=${response?.MessageId ?? 'unknown'}`);
         return { sent: true };
     } catch (error) {
-        // Log the error type only: the submission itself may hold personal information.
-        console.error('[NOTIFY_ERROR]', error?.name ?? 'Error', error?.message ?? '');
+        // SES's own error, never the submission, which may hold personal information.
+        const status = error?.$metadata?.httpStatusCode;
+        const requestId = error?.$metadata?.requestId;
+        console.error(
+            `[NOTIFY_ERROR] kind=${kind} region=${config.region} ${error?.name ?? 'Error'}: ${error?.message ?? ''}` +
+                (status ? ` (HTTP ${status}` + (requestId ? `, request ${requestId}` : '') + ')' : ''),
+        );
         return { sent: false, reason: 'send-failed' };
     }
 }
