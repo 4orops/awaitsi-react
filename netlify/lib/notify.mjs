@@ -74,6 +74,19 @@ function multiLine(value) {
     return cleaned.length > MAX_FIELD_LENGTH ? `${cleaned.slice(0, MAX_FIELD_LENGTH)}…` : cleaned;
 }
 
+/**
+ * Plain addresses only (letters, digits and . _ % + - before the @). SES rejects the whole
+ * send for addresses with commas, quotes or angle brackets, which the form check allows.
+ */
+const SAFE_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+
+/** The submitter's address if it is safe to use as Reply-To, else undefined. Exported for tests. */
+export function safeReplyTo(email) {
+    if (!email) return undefined;
+    const value = oneLine(email);
+    return value.length <= 254 && SAFE_EMAIL.test(value) ? value : undefined;
+}
+
 /** Builds the subject and plain-text body. Exported for tests. */
 export function buildNotification(kind, fields) {
     const label = KIND_LABELS[kind] ?? 'form submission';
@@ -121,7 +134,8 @@ export async function notifySubmission(kind, fields, { env = process.env, client
 
     try {
         const { subject, text } = buildNotification(kind, fields);
-        const replyTo = fields.email ? oneLine(fields.email) : undefined;
+        // Without a safe Reply-To the email is still sent; the address stays in the body.
+        const replyTo = safeReplyTo(fields.email);
         const command = new SendEmailCommand({
             FromEmailAddress: config.from,
             Destination: { ToAddresses: [config.to] },

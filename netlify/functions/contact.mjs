@@ -2,6 +2,7 @@
 //  */
 import { createClient } from '@supabase/supabase-js';
 import { notifySubmission } from '../lib/notify.mjs';
+import { logDbError } from '../lib/db.mjs';
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
@@ -53,11 +54,8 @@ export const handler = async (event) => {
         }
 
         // 2. Logging (Visible in Netlify logs)
-        console.log(`[CONTACT_SUBMISSION] ${new Date().toISOString()}`);
-        console.log(`From: ${name} <${email}>`);
-        console.log(`Phone: ${phone || 'N/A'}`);
-        console.log(`Interest: ${projectType || 'General'}`);
-        console.log(`Message: ${message || description}`);
+        // 2. Log without personal information (POPIA): who and what stay in Supabase only.
+        console.log(`[CONTACT_SUBMISSION] ${new Date().toISOString()} topic=${projectType || 'General'}`);
 
         // 3. Store in Supabase — insert into 'messages' table
         const { error: dbError } = await supabase
@@ -73,7 +71,7 @@ export const handler = async (event) => {
             ]);
 
         if (dbError) {
-            console.error('[SUPABASE_ERROR]', dbError);
+            logDbError('[SUPABASE_ERROR]', dbError);
             return {
                 statusCode: 500,
                 headers: { 'Content-Type': 'application/json' },

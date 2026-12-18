@@ -9,7 +9,7 @@
     "build": "react-router build",
     "lint": "eslint .",
     "preview": "vite preview --outDir build/client",
-    "test:unit": "node --test tests/unit/notify.unit.mjs",
+    "test:unit": "node --test tests/unit/notify.unit.mjs tests/unit/db.unit.mjs",
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {

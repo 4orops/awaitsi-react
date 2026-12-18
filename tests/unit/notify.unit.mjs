@@ -60,3 +60,19 @@ test('early-access registrations get their own subject label', () => {
     const { subject } = buildNotification('early-access', { name: 'Lerato' });
     assert.equal(subject, 'New early-access registration from Lerato');
 });
+
+test('an address SES would reject is left out of Reply-To but the email is still sent', async () => {
+    for (const email of ['a,b@x.co', '"x"<y@z.co>', 'a b@x.co']) {
+        let sent;
+        const client = { send: async (command) => { sent = command.input; } };
+        const result = await notifySubmission('contact', { name: 'A', email, message: 'Hi' }, { env, client });
+        assert.deepEqual(result, { sent: true });
+        assert.equal(sent.ReplyToAddresses, undefined, email);
+        assert.match(sent.Content.Simple.Body.Text.Data, /Email:/);
+    }
+});
+
+test('the assessment email includes the phone number', () => {
+    const { text } = buildNotification('assessment', { name: 'A', email: 'a@example.com', phone: '082 123 4567', score: 35 });
+    assert.match(text, /Phone: 082 123 4567/);
+});

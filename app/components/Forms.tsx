@@ -152,7 +152,7 @@ export function ContactForm() {
         <input className="aw-input" id="email" name="email" type="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={describedBy('email', errors)} />
       </Field>
       <Field id="phone" label="Phone" optional>
-        <input className="aw-input" id="phone" name="phone" type="tel" autoComplete="tel" />
+        <input className="aw-input" id="phone" name="phone" type="tel" autoComplete="tel" maxLength={20} />
       </Field>
       <Field id="message" label="Message" error={errors.message}>
         <textarea className="aw-input" id="message" name="message" aria-invalid={!!errors.message} aria-describedby={describedBy('message', errors)} />
@@ -215,6 +215,8 @@ export function EarlyAccessForm() {
         `Most interested in: ${data.interest || 'not given'}`,
         `Product updates: ${data.updates ? 'yes' : 'no'}`,
       ].join('\n'),
+      // Its own field (quotes.product_updates, migration 004) so opt-ins can be listed reliably.
+      productUpdates: data.updates,
       consent: true,
     });
     if (res.ok) {
@@ -355,7 +357,7 @@ export function AssessmentForm({
         <input className="aw-input" id="email" name="email" type="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={describedBy('email', errors)} />
       </Field>
       <Field id="phone" label="Phone" optional>
-        <input className="aw-input" id="phone" name="phone" type="tel" autoComplete="tel" />
+        <input className="aw-input" id="phone" name="phone" type="tel" autoComplete="tel" maxLength={20} />
       </Field>
       <Consent id="consent" error={errors.consent}>
         I agree that Awaitsi may use these details and my answers to follow up on this assessment, as set out in the{' '}

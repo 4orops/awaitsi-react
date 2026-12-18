@@ -56,7 +56,7 @@ test.describe('early-access form', () => {
     await form.locator('input[name="consent"]').check();
     await form.getByRole('button').last().click();
     await expect.poll(() => bodies.length).toBe(1);
-    expect(bodies[0]).toMatchObject({ projectType: 'Business Cloud early access', consent: true });
+    expect(bodies[0]).toMatchObject({ projectType: 'Business Cloud early access', consent: true, productUpdates: false });
   });
 });
 
