@@ -2,12 +2,14 @@ import type { ReactNode } from 'react';
 
 export interface LegalSection {
   title: string;
-  body: string;
+  body: ReactNode;
   list?: string[];
+  /** Further paragraphs after the list. */
+  more?: ReactNode[];
 }
 
 /**
- * Layout for the privacy notice and terms. The wording passed in is the existing legal
+ * Layout for the privacy policy. The wording passed in is the existing legal
  * text, unchanged: do not edit it without the founder's (and later the attorney's) approval.
  */
 export function LegalPage({
@@ -41,6 +43,7 @@ export function LegalPage({
                   ))}
                 </ul>
               )}
+              {s.more?.map((p, j) => <p key={j}>{p}</p>)}
             </div>
           ))}
           <h2>

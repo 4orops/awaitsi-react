@@ -1,4 +1,5 @@
 import { LegalPage, type LegalSection } from '../components/LegalPage';
+import { company } from '../data/site';
 import { pageMeta } from '../lib/meta';
 
 export const meta = () =>
@@ -9,13 +10,18 @@ export const meta = () =>
   });
 
 /**
- * Privacy policy text. Only change approved so far: retention 12 months (founder, 18 December 2026).
- * Other changes need the founder's approval.
+ * Privacy policy text. Approved changes (founder, 18 December 2026): retention 12 months; the
+ * Who We Are, Billing Details and Information Officer sections. The registered address is
+ * left out by the founder's decision (it is the director's home). Other changes need approval.
  */
 const sections: LegalSection[] = [
   {
     title: 'Introduction',
     body: 'Awaitsi (Pty) Ltd ("we", "us", or "our") is committed to protecting your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website or use our services, in accordance with the Protection of Personal Information Act (POPIA) of South Africa.',
+  },
+  {
+    title: 'Who We Are',
+    body: 'This privacy policy applies to AWAITSI (Pty) Ltd (registration number 2025/714936/07), trading as Awaitsi ("Awaitsi", "we", "us"), the responsible party for personal information collected through awaitsi.co.za and our services.',
   },
   {
     title: 'Information We Collect',
@@ -35,6 +41,10 @@ const sections: LegalSection[] = [
       'Improve our website and service offerings.',
       'Comply with legal obligations under South African law.',
     ],
+  },
+  {
+    title: 'Billing Details',
+    body: 'When you become a client, we collect billing information such as your name, company name, VAT number (if applicable), billing address, email address and payment records. We use this only to issue invoices, receive payment and meet our tax and accounting obligations. Invoices are created and stored in our accounting system (Sage). Card and instant EFT payments are processed by Paystack. We do not store card details. Financial records are kept for 7 years, as required by the Tax Administration Act and the Companies Act.',
   },
   {
     title: 'Data Sharing',
@@ -62,6 +72,27 @@ const sections: LegalSection[] = [
   {
     title: 'Security',
     body: 'We implement appropriate technical and organisational measures to protect your personal information against unauthorised access, alteration, disclosure, or destruction. However, no method of transmission over the internet is 100% secure.',
+  },
+  {
+    title: 'Information Officer',
+    body: (
+      <>
+        Information Officer: Oarabile Kgatlhane
+        <br />
+        Email: <a href={`mailto:${company.email}`}>{company.email}</a>
+      </>
+    ),
+    more: [
+      <>
+        Our Information Officer is registered with the Information Regulator. You may contact the Information Officer to
+        ask what personal information we hold about you, to correct or delete it, or to object to how we use it. If you
+        are not satisfied with our response, you may lodge a complaint with the Information Regulator (South Africa) at{' '}
+        <a href="https://inforegulator.org.za" rel="noopener">
+          www.inforegulator.org.za
+        </a>
+        .
+      </>,
+    ],
   },
 ];
 

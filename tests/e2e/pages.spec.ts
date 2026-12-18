@@ -84,8 +84,14 @@ test.describe('pages', () => {
     await expect(page.locator('body')).not.toContainText('Warrenton');
   });
 
-  test('privacy policy states 12-month retention', async ({ page }) => {
+  test('privacy policy: retention, Information Officer, billing, and no home address', async ({ page }) => {
     await page.goto('/privacy');
-    await expect(page.locator('main')).toContainText('retained for a maximum of 12 months');
+    const main = page.locator('main');
+    await expect(main).toContainText('retained for a maximum of 12 months');
+    await expect(main).toContainText('Information Officer: Oarabile Kgatlhane');
+    await expect(main).toContainText('Financial records are kept for 7 years');
+    await expect(main).toContainText('processed by Paystack');
+    await expect(main).not.toContainText('Fourteen Streams');
+    await expect(main).not.toContainText('Warrenton');
   });
 });
