@@ -69,6 +69,9 @@ const sections: LegalSection[] = [
   {
     title: 'Data Retention',
     body: 'We retain your personal information only for as long as necessary to fulfil the purposes for which it was collected, or as required by law. Contact form submissions are retained for a maximum of 12 months unless you request deletion sooner.',
+    more: [
+      'When you submit a form, we store your details in our database and send a notification to our inbox (info@awaitsi.co.za). Each month we delete enquiries that are more than 12 months old and did not lead to work, from both the database and our inbox. If you become a client, your records are kept as described under Billing Details.',
+    ],
   },
   {
     title: 'Your Rights (POPIA)',

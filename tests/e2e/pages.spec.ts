@@ -88,6 +88,7 @@ test.describe('pages', () => {
     await page.goto('/privacy');
     const main = page.locator('main');
     await expect(main).toContainText('retained for a maximum of 12 months');
+    await expect(main).toContainText('Each month we delete enquiries that are more than 12 months old');
     await expect(main).toContainText('Information Officer: Oarabile Kgatlhane');
     await expect(main).toContainText('Financial records are kept for 7 years');
     await expect(main).toContainText('processed by Paystack');
