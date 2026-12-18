@@ -91,6 +91,8 @@ test.describe('pages', () => {
     await expect(main).toContainText('Information Officer: Oarabile Kgatlhane');
     await expect(main).toContainText('Financial records are kept for 7 years');
     await expect(main).toContainText('processed by Paystack');
+    await expect(main).toContainText('Supabase stores them in Ireland (European Union)');
+    await expect(main).toContainText('We only send product updates if you tick the box');
     await expect(main).not.toContainText('Fourteen Streams');
     await expect(main).not.toContainText('Warrenton');
   });

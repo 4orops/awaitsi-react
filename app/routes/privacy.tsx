@@ -11,7 +11,7 @@ export const meta = () =>
 
 /**
  * Privacy policy text. Approved changes (founder, 18 December 2026): retention 12 months; the
- * Who We Are, Billing Details and Information Officer sections. The registered address is
+ * Who We Are, Billing Details, Service Providers, Product Updates and Information Officer sections. The registered address is
  * left out by the founder's decision (it is the director's home). Other changes need approval.
  */
 const sections: LegalSection[] = [
@@ -49,6 +49,22 @@ const sections: LegalSection[] = [
   {
     title: 'Data Sharing',
     body: 'We do not sell, trade, or otherwise transfer your personal information to third parties without your consent, except as required by law or as necessary to deliver our services (e.g., cloud hosting providers). All third-party service providers are required to maintain the confidentiality of your information.',
+  },
+  {
+    title: 'Service Providers',
+    body: 'We use service providers ("operators") to run our website and communicate with you. They process personal information only on our instructions and with appropriate security measures:',
+    list: [
+      'Netlify hosts our website and runs our contact, quote, early-access and assessment forms.',
+      'Supabase stores form submissions.',
+      'Amazon Web Services (Amazon SES) sends the notification emails for form submissions, from its Africa (Cape Town) region.',
+    ],
+    more: [
+      'Netlify processes form submissions in the United States, and Supabase stores them in Ireland (European Union). Where personal information is transferred outside South Africa, we use providers that are bound by data-protection agreements, or that are subject to laws, providing a level of protection substantially similar to POPIA.',
+    ],
+  },
+  {
+    title: 'Product Updates',
+    body: 'We only send product updates if you tick the box to agree. You can unsubscribe at any time by replying to any update or emailing info@awaitsi.co.za.',
   },
   {
     title: 'Data Retention',
