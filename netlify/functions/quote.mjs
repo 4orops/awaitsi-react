@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { notifySubmission } from '../lib/notify.mjs';
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
@@ -38,9 +39,8 @@ export const handler = async (event) => {
             };
         }
 
-        console.log(`[QUOTE_SUBMISSION] ${new Date().toISOString()}`);
-        console.log(`From: ${name} <${email}>`);
-        console.log(`Interest: ${projectType || 'General'}`);
+        // No names, emails or details: those stay in Supabase.
+        console.log(`[QUOTE_SUBMISSION] ${new Date().toISOString()} type=${projectType || 'General'}`);
 
         // --- ROUTE: Digital Assessment leads go to assessment_leads table ---
         const isAssessment = projectType === 'Digital Maturity Assessment';
@@ -69,13 +69,15 @@ export const handler = async (event) => {
                 .insert([{ name, email, score, answers }]);
 
             if (dbError) {
-                console.error('[SUPABASE_ASSESSMENT_ERROR]', dbError);
+                console.error('[SUPABASE_ASSESSMENT_ERROR]', dbError?.code ?? 'unknown', dbError?.message ?? '');
                 return {
                     statusCode: 500,
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ message: 'Failed to save your assessment. Please try again.' }),
                 };
             }
+
+            await notifySubmission('assessment', { name, email, score: score ?? undefined, description });
 
             return {
                 statusCode: 200,
@@ -98,13 +100,15 @@ export const handler = async (event) => {
             }]);
 
         if (dbError) {
-            console.error('[SUPABASE_QUOTE_ERROR]', dbError);
+            console.error('[SUPABASE_QUOTE_ERROR]', dbError?.code ?? 'unknown', dbError?.message ?? '');
             return {
                 statusCode: 500,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ message: 'Failed to save your quote request. Please try again or email info@awaitsi.co.za.' }),
             };
         }
+
+        await notifySubmission('quote', { name, email, phone, projectType, businessStage, budget, description });
 
         return {
             statusCode: 200,
@@ -116,7 +120,8 @@ export const handler = async (event) => {
         };
 
     } catch (error) {
-        console.error('[QUOTE_ERROR]', error);
+        // Error type only: some messages (e.g. invalid JSON) quote the request body.
+        console.error('[QUOTE_ERROR]', error?.name ?? 'Error');
         return {
             statusCode: 500,
             headers: { 'Content-Type': 'application/json' },

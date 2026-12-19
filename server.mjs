@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
+import { notifySubmission } from './netlify/lib/notify.mjs';
 
 dotenv.config();
 
@@ -60,7 +61,7 @@ app.get('/api/test', (req, res) => {
 app.post(['/api/quote', '/quote'], async (req, res) => {
     const { projectType, businessStage, name, email, phone, budget, description } = req.body;
 
-    console.log('[QUOTE_REQUEST] Received:', { name, email, projectType });
+    console.log('[QUOTE_REQUEST] Received:', { projectType });
 
     try {
         const { data, error } = await supabase
@@ -82,8 +83,10 @@ app.post(['/api/quote', '/quote'], async (req, res) => {
             throw error;
         }
 
-        res.status(200).json({ 
-            message: 'Quote request stored successfully!', 
+        await notifySubmission('quote', { name, email, phone, projectType, businessStage, budget, description });
+
+        res.status(200).json({
+            message: 'Quote request stored successfully!',
             status: 'success',
             data 
         });
@@ -100,7 +103,7 @@ app.post(['/api/quote', '/quote'], async (req, res) => {
 app.post('/api/contact', async (req, res) => {
     const { name, email, phone, projectType, message } = req.body;
 
-    console.log('[CONTACT_REQUEST] Received:', { name, email, projectType });
+    console.log('[CONTACT_REQUEST] Received:', { projectType });
 
     // Validation
     if (!name || !email || !message) {
@@ -128,8 +131,10 @@ app.post('/api/contact', async (req, res) => {
             throw error;
         }
 
-        res.status(200).json({ 
-            message: 'Message sent successfully!', 
+        await notifySubmission('contact', { name, email, phone, projectType, message });
+
+        res.status(200).json({
+            message: 'Message sent successfully!',
             status: 'success',
             data 
         });
