@@ -1,3 +1,9 @@
+# 2027 redesign: React Router framework mode, every page pre-rendered to HTML.
+# Build output is build/client (previously dist). Settings here override the Netlify UI.
+[build]
+  command = "npm run build"
+  publish = "build/client"
+
 [functions]
   directory = "netlify/functions"
 
@@ -7,9 +13,81 @@
   to = "/.netlify/functions/:splat"
   status = 200
 
-# Client-side routing: forward all other requests to index.html
+# ── Old URLs (site before the 2027 redesign) → new pages ──
+[[redirects]]
+  from = "/services/digital-systems"
+  to = "/solutions/platforms-and-applications"
+  status = 301
+
+[[redirects]]
+  from = "/services/business-systems"
+  to = "/solutions/business-systems"
+  status = 301
+
+[[redirects]]
+  from = "/services/data-intelligence"
+  to = "/solutions/data-and-intelligence"
+  status = 301
+
+[[redirects]]
+  from = "/services/ai-automation"
+  to = "/solutions/ai-and-automation"
+  status = 301
+
+[[redirects]]
+  from = "/services/*"
+  to = "/solutions"
+  status = 301
+
+[[redirects]]
+  from = "/services"
+  to = "/solutions"
+  status = 301
+
+[[redirects]]
+  from = "/digital-assessment"
+  to = "/assessment"
+  status = 301
+
+[[redirects]]
+  from = "/approach"
+  to = "/about"
+  status = 301
+
+[[redirects]]
+  from = "/process"
+  to = "/about"
+  status = 301
+
+# Case studies are not part of the new site.
+[[redirects]]
+  from = "/work/*"
+  to = "/solutions"
+  status = 301
+
+[[redirects]]
+  from = "/work"
+  to = "/solutions"
+  status = 301
+
+[[redirects]]
+  from = "/case-studies"
+  to = "/solutions"
+  status = 301
+
+[[redirects]]
+  from = "/portfolio/*"
+  to = "/solutions"
+  status = 301
+
+[[redirects]]
+  from = "/insights/putting-kingspath-transport-on-the-road-online"
+  to = "/insights"
+  status = 301
+
+# Any other URL: the client app renders its 404 page, with a real 404 status.
+# Pre-rendered pages are served from their own HTML files before this rule applies.
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
-
+  to = "/__spa-fallback.html"
+  status = 404

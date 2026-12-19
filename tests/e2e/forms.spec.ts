@@ -1,117 +1,100 @@
 import { test, expect, type Page } from '@playwright/test';
-import { testData } from '../fixtures/testData';
 
 /**
- * UI form tests. Every /api/* request is intercepted, so these tests never
- * reach the backend or write leads to the real database.
+ * UI form tests. /api/* is mocked so nothing reaches Supabase or email;
+ * each test checks the payload the page would send.
  */
-const mockApi = async (page: Page, status = 200) => {
-  const calls: { url: string; body: Record<string, unknown> }[] = [];
-  await page.route('**/api/**', async (route) => {
-    calls.push({ url: route.request().url(), body: route.request().postDataJSON() ?? {} });
-    await route.fulfill({
-      status,
-      contentType: 'application/json',
-      body: JSON.stringify(
-        status === 200 ? { message: 'ok', status: 'success' } : { message: 'Mocked server error', status: 'error' }
-      ),
+async function mockApi(page: Page, path: string) {
+  const bodies: Record<string, unknown>[] = [];
+  await page.route(`**${path}`, async (route) => {
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"success"}' });
+  });
+  return bodies;
+}
+
+test.describe('contact form', () => {
+  test('shows errors and focuses the first one when empty', async ({ page }) => {
+    await page.goto('/contact');
+    await page.getByRole('button', { name: 'Send enquiry' }).click();
+    await expect(page.getByLabel('Full name')).toBeFocused();
+    await expect(page.getByLabel('Full name')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText('Tick the box so we may use your details to reply.')).toBeVisible();
+  });
+
+  test('sends the enquiry with consent', async ({ page }) => {
+    const bodies = await mockApi(page, '/api/contact');
+    await page.goto('/contact');
+    await page.getByLabel('What is it about?').selectOption('Business Cloud');
+    await page.getByLabel('Full name').fill('Test Person');
+    await page.getByLabel('Email').fill('test@example.co.za');
+    await page.getByLabel('Message').fill('I would like to know more about the CRM.');
+    await page.getByLabel(/I agree that Awaitsi may use these details/).check();
+    await page.getByRole('button', { name: 'Send enquiry' }).click();
+    await expect(page.getByRole('status')).toContainText('Your message is with us');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({
+      name: 'Test Person',
+      email: 'test@example.co.za',
+      projectType: 'Business Cloud',
+      consent: true,
     });
   });
-  return calls;
-};
+});
 
-const form = (page: Page) => page.locator('main form');
-const nextBtn = (page: Page) => form(page).getByRole('button', { name: /Next Step/i });
-
-const fillStepOne = async (page: Page, data: { name: string; email: string; phone: string }) => {
-  await page.getByPlaceholder('John Doe').fill(data.name);
-  await page.getByPlaceholder('Acme Corp').fill('QA Test Business');
-  await page.getByPlaceholder('john@company.co.za').fill(data.email);
-  await page.getByPlaceholder('+27 82 000 0000').fill(data.phone);
-};
-
-const advanceToFinalStep = async (page: Page) => {
-  for (const step of [2, 3, 4]) {
-    await nextBtn(page).click();
-    await expect(page.getByText(`Step ${step} of 4`)).toBeVisible();
-  }
-};
-
-test.describe('Contact page multi-step form', () => {
-  test('requires the mandatory fields before advancing', async ({ page }) => {
-    await mockApi(page);
-    await page.goto('/contact');
-    await expect(page.getByText('Step 1 of 4')).toBeVisible({ timeout: 15000 });
-
-    await nextBtn(page).click();
-    await expect(page.getByText('Step 1 of 4')).toBeVisible();
-    const nameValid = await page.getByPlaceholder('John Doe').evaluate((el: HTMLInputElement) => el.validity.valid);
-    expect(nameValid).toBe(false);
+test.describe('early-access form', () => {
+  test('requires consent and sends the early-access payload', async ({ page }) => {
+    const bodies = await mockApi(page, '/api/quote');
+    await page.goto('/business-cloud/early-access');
+    const form = page.locator('form');
+    await form.getByLabel('Full name').fill('Test Person');
+    await form.getByLabel(/Work email/).fill('test@example.co.za');
+    await form.getByLabel(/Company/).fill('Test Co');
+    await form.getByLabel(/Team size/).selectOption({ index: 1 });
+    await form.getByRole('button').last().click();
+    expect(bodies).toHaveLength(0);
+    await form.locator('input[name="consent"]').check();
+    await form.getByRole('button').last().click();
+    await expect.poll(() => bodies.length).toBe(1);
+    expect(bodies[0]).toMatchObject({ projectType: 'Business Cloud early access', consent: true, productUpdates: false });
   });
+});
 
-  test('rejects an invalid email address', async ({ page }) => {
-    await mockApi(page);
-    await page.goto('/contact');
-    await fillStepOne(page, { ...testData.validContact, email: testData.invalidContact.invalidEmail });
-    await nextBtn(page).click();
-
-    await expect(page.getByText('Step 1 of 4')).toBeVisible();
-    const emailValid = await page.getByPlaceholder('john@company.co.za').evaluate((el: HTMLInputElement) => el.validity.valid);
-    expect(emailValid).toBe(false);
-  });
-
-  test('Back returns to the previous step', async ({ page }) => {
-    await mockApi(page);
-    await page.goto('/contact');
-    await fillStepOne(page, testData.validContact);
-    await nextBtn(page).click();
-    await expect(page.getByText('Step 2 of 4')).toBeVisible();
-    await form(page).getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByText('Step 1 of 4')).toBeVisible();
-    await expect(page.getByPlaceholder('John Doe')).toHaveValue(testData.validContact.name);
-  });
-
-  test('submits valid data to /api/quote and shows the success state', async ({ page }) => {
-    const calls = await mockApi(page);
-    await page.goto('/contact');
-    await fillStepOne(page, testData.validContact);
-    await advanceToFinalStep(page);
-
-    await form(page).getByRole('button', { name: /Get My Digital Roadmap/i }).click();
-    await expect(page.getByRole('heading', { name: 'Request Received' })).toBeVisible({ timeout: 10000 });
-
-    expect(calls).toHaveLength(1);
-    expect(calls[0].url).toContain('/api/quote');
-    expect(calls[0].body).toMatchObject({
-      name: testData.validContact.name,
-      email: testData.validContact.email,
-      phone: testData.validContact.phone,
+test.describe('digital assessment', () => {
+  test('four questions, details, then a score', async ({ page }) => {
+    const bodies = await mockApi(page, '/api/quote');
+    await page.goto('/assessment');
+    await page.getByRole('button', { name: 'Start the assessment' }).click();
+    for (let i = 0; i < 4; i++) {
+      await expect(page.getByText(`Question ${i + 1} of 4`)).toBeVisible();
+      await page.locator('.aw-option').nth(1).click();
+    }
+    await page.getByLabel('Full name').fill('Test Person');
+    await page.getByLabel('Email').fill('test@example.co.za');
+    await page.getByLabel(/I agree that Awaitsi may use these details/).check();
+    await page.getByRole('button', { name: 'Show my score' }).click();
+    // Answers 40, 30, 40, 30 → overall 35%
+    await expect(page.locator('.aw-score')).toHaveText('35%');
+    await expect(page.getByText('copy of this report has been sent')).toHaveCount(0);
+    expect(bodies[0]).toMatchObject({
+      projectType: 'Digital Maturity Assessment',
+      businessStage: 'Overall Readiness: 35%',
+      consent: true,
     });
   });
 
-  test('shows an error message when the server fails', async ({ page }) => {
-    await mockApi(page, 500);
-    await page.goto('/contact');
-    await fillStepOne(page, testData.validContact);
-    await advanceToFinalStep(page);
-
-    await form(page).getByRole('button', { name: /Get My Digital Roadmap/i }).click();
-    await expect(page.getByText('Mocked server error')).toBeVisible({ timeout: 10000 });
-    await expect(page.getByRole('heading', { name: 'Request Received' })).toHaveCount(0);
-  });
-
-  test('XSS input is treated as text, not executed', async ({ page }) => {
-    await mockApi(page);
-    let dialogFired = false;
-    page.on('dialog', async (d) => {
-      dialogFired = true;
-      await d.dismiss();
-    });
-
-    await page.goto('/contact');
-    await page.getByPlaceholder('John Doe').fill(testData.xssContact.name);
-    await expect(page.getByPlaceholder('John Doe')).toHaveValue(testData.xssContact.name);
-    await page.waitForTimeout(500);
-    expect(dialogFired).toBe(false);
+  test('going back and changing an answer does not add the scores twice', async ({ page }) => {
+    await mockApi(page, '/api/quote');
+    await page.goto('/assessment');
+    await page.getByRole('button', { name: 'Start the assessment' }).click();
+    await page.locator('.aw-option').nth(3).click(); // digital 100
+    await page.getByRole('button', { name: '← Back' }).click();
+    await page.locator('.aw-option').nth(0).click(); // digital 10
+    for (let i = 0; i < 3; i++) await page.locator('.aw-option').nth(0).click();
+    await page.getByLabel('Full name').fill('Test Person');
+    await page.getByLabel('Email').fill('test@example.co.za');
+    await page.getByLabel(/I agree that Awaitsi may use these details/).check();
+    await page.getByRole('button', { name: 'Show my score' }).click();
+    await expect(page.locator('.aw-score')).toHaveText('10%');
   });
 });

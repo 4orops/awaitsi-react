@@ -30,3 +30,7 @@ dist-ssr
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# React Router framework mode
+/build
+/.react-router

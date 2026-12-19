@@ -2,6 +2,7 @@
 //  */
 import { createClient } from '@supabase/supabase-js';
 import { notifySubmission } from '../lib/notify.mjs';
+import { logDbError } from '../lib/db.mjs';
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
@@ -26,6 +27,14 @@ export const handler = async (event) => {
         const { name, email, phone, projectType, message, businessStage, budget, description } = payload;
 
         // 1. Core Validation
+        if (payload.consent !== true) {
+            return {
+                statusCode: 400,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: 'Please tick the consent box so we may use your details.' }),
+            };
+        }
+
         if (!name || !email || (!message && !description)) {
             return {
                 statusCode: 400,
@@ -45,7 +54,7 @@ export const handler = async (event) => {
         }
 
         // 2. Logging (Visible in Netlify logs)
-        // No names, emails, phone numbers or messages: those stay in Supabase.
+        // 2. Log without personal information (POPIA): who and what stay in Supabase only.
         console.log(`[CONTACT_SUBMISSION] ${new Date().toISOString()} topic=${projectType || 'General'}`);
 
         // 3. Store in Supabase — insert into 'messages' table
@@ -62,7 +71,7 @@ export const handler = async (event) => {
             ]);
 
         if (dbError) {
-            console.error('[SUPABASE_ERROR]', dbError?.code ?? 'unknown', dbError?.message ?? '');
+            logDbError('[SUPABASE_ERROR]', dbError);
             return {
                 statusCode: 500,
                 headers: { 'Content-Type': 'application/json' },

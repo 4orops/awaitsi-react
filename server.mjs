@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
 import { notifySubmission } from './netlify/lib/notify.mjs';
+import { insertRow, logDbError } from './netlify/lib/db.mjs';
 
 dotenv.config();
 
@@ -63,32 +64,38 @@ app.post(['/api/quote', '/quote'], async (req, res) => {
 
     console.log('[QUOTE_REQUEST] Received:', { projectType });
 
+    if (req.body.consent !== true) {
+        return res.status(400).json({ message: 'Please tick the consent box so we may use your details.', status: 'error' });
+    }
+
     try {
-        const { data, error } = await supabase
-            .from('quotes')
-            .insert([
-                { 
-                    project_type: projectType, 
-                    business_stage: businessStage, 
-                    name, 
-                    email, 
-                    phone, 
-                    budget, 
-                    description 
-                }
-            ]);
+        const { error } = await insertRow(
+            supabase,
+            'quotes',
+            {
+                project_type: projectType,
+                business_stage: businessStage,
+                name,
+                email,
+                phone,
+                budget,
+                description,
+                product_updates: req.body.productUpdates === true,
+            },
+            ['product_updates'],
+        );
 
         if (error) {
-            console.error('[SUPABASE_ERROR]', error);
-            throw error;
+            logDbError('[SUPABASE_ERROR]', error);
+            throw new Error('Database insert failed');
         }
 
-        await notifySubmission('quote', { name, email, phone, projectType, businessStage, budget, description });
+        const kind = projectType === 'Business Cloud early access' ? 'early-access' : 'quote';
+        await notifySubmission(kind, { name, email, phone, projectType, businessStage, budget, description });
 
         res.status(200).json({
             message: 'Quote request stored successfully!',
             status: 'success',
-            data 
         });
     } catch (error) {
         console.error('[API_ERROR]', error);
@@ -105,6 +112,9 @@ app.post('/api/contact', async (req, res) => {
 
     console.log('[CONTACT_REQUEST] Received:', { projectType });
 
+    if (req.body.consent !== true) {
+        return res.status(400).json({ message: 'Please tick the consent box so we may use your details.', status: 'error' });
+    }
     // Validation
     if (!name || !email || !message) {
         return res.status(400).json({ 
@@ -127,8 +137,8 @@ app.post('/api/contact', async (req, res) => {
             ]);
 
         if (error) {
-            console.error('[SUPABASE_ERROR]', error);
-            throw error;
+            logDbError('[SUPABASE_ERROR]', error);
+            throw new Error('Database insert failed');
         }
 
         await notifySubmission('contact', { name, email, phone, projectType, message });

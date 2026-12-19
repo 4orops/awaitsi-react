@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { notifySubmission } from '../lib/notify.mjs';
+import { insertRow, logDbError } from '../lib/db.mjs';
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
@@ -22,6 +23,14 @@ export const handler = async (event) => {
         const payload = JSON.parse(event.body);
         const { projectType, businessStage, name, email, phone, budget, description } = payload;
 
+        if (payload.consent !== true) {
+            return {
+                statusCode: 400,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: 'Please tick the consent box so we may use your details.' }),
+            };
+        }
+
         if (!name || !email) {
             return {
                 statusCode: 400,
@@ -39,7 +48,7 @@ export const handler = async (event) => {
             };
         }
 
-        // No names, emails or details: those stay in Supabase.
+        // Log without personal information (POPIA): who and what stay in Supabase only.
         console.log(`[QUOTE_SUBMISSION] ${new Date().toISOString()} type=${projectType || 'General'}`);
 
         // --- ROUTE: Digital Assessment leads go to assessment_leads table ---
@@ -64,12 +73,16 @@ export const handler = async (event) => {
                 } catch { /* best-effort — answers left null */ }
             }
 
-            const { error: dbError } = await supabase
-                .from('assessment_leads')
-                .insert([{ name, email, score, answers }]);
+            // phone needs migration 004; insertRow saves without it if the column is missing.
+            const { error: dbError } = await insertRow(
+                supabase,
+                'assessment_leads',
+                { name, email, phone: phone || null, score, answers },
+                ['phone'],
+            );
 
             if (dbError) {
-                console.error('[SUPABASE_ASSESSMENT_ERROR]', dbError?.code ?? 'unknown', dbError?.message ?? '');
+                logDbError('[SUPABASE_ASSESSMENT_ERROR]', dbError);
                 return {
                     statusCode: 500,
                     headers: { 'Content-Type': 'application/json' },
@@ -77,7 +90,7 @@ export const handler = async (event) => {
                 };
             }
 
-            await notifySubmission('assessment', { name, email, score: score ?? undefined, description });
+            await notifySubmission('assessment', { name, email, phone, score: score ?? undefined, description });
 
             return {
                 statusCode: 200,
@@ -87,9 +100,11 @@ export const handler = async (event) => {
         }
 
         // --- ROUTE: Regular quote/consultation requests ---
-        const { error: dbError } = await supabase
-            .from('quotes')
-            .insert([{
+        // product_updates needs migration 004; insertRow saves without it if the column is missing.
+        const { error: dbError } = await insertRow(
+            supabase,
+            'quotes',
+            {
                 project_type: projectType || null,
                 business_stage: businessStage || null,
                 name,
@@ -97,10 +112,13 @@ export const handler = async (event) => {
                 phone: phone || null,
                 budget: budget || null,
                 description: description || null,
-            }]);
+                product_updates: payload.productUpdates === true,
+            },
+            ['product_updates'],
+        );
 
         if (dbError) {
-            console.error('[SUPABASE_QUOTE_ERROR]', dbError?.code ?? 'unknown', dbError?.message ?? '');
+            logDbError('[SUPABASE_QUOTE_ERROR]', dbError);
             return {
                 statusCode: 500,
                 headers: { 'Content-Type': 'application/json' },
@@ -108,7 +126,8 @@ export const handler = async (event) => {
             };
         }
 
-        await notifySubmission('quote', { name, email, phone, projectType, businessStage, budget, description });
+        const kind = projectType === 'Business Cloud early access' ? 'early-access' : 'quote';
+        await notifySubmission(kind, { name, email, phone, projectType, businessStage, budget, description });
 
         return {
             statusCode: 200,
