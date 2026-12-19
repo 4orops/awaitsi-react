@@ -61,7 +61,7 @@ app.get('/api/test', (req, res) => {
 app.post(['/api/quote', '/quote'], async (req, res) => {
     const { projectType, businessStage, name, email, phone, budget, description } = req.body;
 
-    console.log('[QUOTE_REQUEST] Received:', { name, email, projectType });
+    console.log('[QUOTE_REQUEST] Received:', { projectType });
 
     try {
         const { data, error } = await supabase
@@ -103,7 +103,7 @@ app.post(['/api/quote', '/quote'], async (req, res) => {
 app.post('/api/contact', async (req, res) => {
     const { name, email, phone, projectType, message } = req.body;
 
-    console.log('[CONTACT_REQUEST] Received:', { name, email, projectType });
+    console.log('[CONTACT_REQUEST] Received:', { projectType });
 
     // Validation
     if (!name || !email || !message) {

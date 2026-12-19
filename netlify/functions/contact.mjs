@@ -45,11 +45,8 @@ export const handler = async (event) => {
         }
 
         // 2. Logging (Visible in Netlify logs)
-        console.log(`[CONTACT_SUBMISSION] ${new Date().toISOString()}`);
-        console.log(`From: ${name} <${email}>`);
-        console.log(`Phone: ${phone || 'N/A'}`);
-        console.log(`Interest: ${projectType || 'General'}`);
-        console.log(`Message: ${message || description}`);
+        // No names, emails, phone numbers or messages: those stay in Supabase.
+        console.log(`[CONTACT_SUBMISSION] ${new Date().toISOString()} topic=${projectType || 'General'}`);
 
         // 3. Store in Supabase — insert into 'messages' table
         const { error: dbError } = await supabase
@@ -65,7 +62,7 @@ export const handler = async (event) => {
             ]);
 
         if (dbError) {
-            console.error('[SUPABASE_ERROR]', dbError);
+            console.error('[SUPABASE_ERROR]', dbError?.code ?? 'unknown', dbError?.message ?? '');
             return {
                 statusCode: 500,
                 headers: { 'Content-Type': 'application/json' },
@@ -92,7 +89,8 @@ export const handler = async (event) => {
         };
 
     } catch (error) {
-        console.error('[CONTACT_ERROR]', error);
+        // Error type only: some messages (e.g. invalid JSON) quote the request body.
+        console.error('[CONTACT_ERROR]', error?.name ?? 'Error');
         return {
             statusCode: 500,
             headers: { 'Content-Type': 'application/json' },

@@ -39,9 +39,8 @@ export const handler = async (event) => {
             };
         }
 
-        console.log(`[QUOTE_SUBMISSION] ${new Date().toISOString()}`);
-        console.log(`From: ${name} <${email}>`);
-        console.log(`Interest: ${projectType || 'General'}`);
+        // No names, emails or details: those stay in Supabase.
+        console.log(`[QUOTE_SUBMISSION] ${new Date().toISOString()} type=${projectType || 'General'}`);
 
         // --- ROUTE: Digital Assessment leads go to assessment_leads table ---
         const isAssessment = projectType === 'Digital Maturity Assessment';
@@ -70,7 +69,7 @@ export const handler = async (event) => {
                 .insert([{ name, email, score, answers }]);
 
             if (dbError) {
-                console.error('[SUPABASE_ASSESSMENT_ERROR]', dbError);
+                console.error('[SUPABASE_ASSESSMENT_ERROR]', dbError?.code ?? 'unknown', dbError?.message ?? '');
                 return {
                     statusCode: 500,
                     headers: { 'Content-Type': 'application/json' },
@@ -101,7 +100,7 @@ export const handler = async (event) => {
             }]);
 
         if (dbError) {
-            console.error('[SUPABASE_QUOTE_ERROR]', dbError);
+            console.error('[SUPABASE_QUOTE_ERROR]', dbError?.code ?? 'unknown', dbError?.message ?? '');
             return {
                 statusCode: 500,
                 headers: { 'Content-Type': 'application/json' },
@@ -121,7 +120,8 @@ export const handler = async (event) => {
         };
 
     } catch (error) {
-        console.error('[QUOTE_ERROR]', error);
+        // Error type only: some messages (e.g. invalid JSON) quote the request body.
+        console.error('[QUOTE_ERROR]', error?.name ?? 'Error');
         return {
             statusCode: 500,
             headers: { 'Content-Type': 'application/json' },
