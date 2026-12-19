@@ -98,7 +98,8 @@ export const handler = async (event) => {
         };
 
     } catch (error) {
-        console.error('[CONTACT_ERROR]', error);
+        // Error type only: some messages (e.g. invalid JSON) quote the request body.
+        console.error('[CONTACT_ERROR]', error?.name ?? 'Error');
         return {
             statusCode: 500,
             headers: { 'Content-Type': 'application/json' },
