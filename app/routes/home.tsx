@@ -5,6 +5,7 @@ import { insights } from '../data/insights';
 import { lowestMonthly, rand } from '../data/plans';
 import { company } from '../data/site';
 import { ArrowLink, CtaBand, SectionHeading, StatusBadge } from '../components/ui';
+import { SeasonTrees } from '../components/Seasonal';
 import { organizationJsonLd, pageMeta } from '../lib/meta';
 
 export const meta = () =>
@@ -25,7 +26,12 @@ export default function Home() {
       <section className="aw-hero" aria-labelledby="hero-title">
         <div className="aw-container aw-split">
           <div>
-            <p className="aw-eyebrow aw-hero__eyebrow">Awaitsi Business Cloud · live in pilot</p>
+            <p className="aw-eyebrow aw-hero__eyebrow">
+              <span>
+                <span className="aw-season aw-season-text">Season&apos;s greetings · </span>
+                Awaitsi Business Cloud · live in pilot
+              </span>
+            </p>
             <h1 id="hero-title" className="aw-display" style={{ maxWidth: 600 }}>
               Business software built for South Africa
             </h1>
@@ -47,6 +53,7 @@ export default function Home() {
             </p>
           </div>
           <div className="aw-orbit">
+            <SeasonTrees />
             <svg className="aw-orbit__mark" viewBox="0 0 240 60" aria-hidden="true">
               <path d="M8 52 A100 100 0 0 1 180 18" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
               <circle cx="200" cy="16" r="13" fill="currentColor" />

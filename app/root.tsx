@@ -11,14 +11,17 @@ import './styles/tokens.css';
 import './styles/site.css';
 
 import { SiteFooter, SiteHeader } from './components/SiteChrome';
+import { seasonScript } from './lib/season';
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-ZA">
+    // suppressHydrationWarning: the season script may add data-season before React loads.
+    <html lang="en-ZA" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#16489f" />
+        <script dangerouslySetInnerHTML={{ __html: seasonScript }} />
         <link rel="icon" type="image/png" href="/brand/awaitsi-symbol.png" />
         <Meta />
         <Links />

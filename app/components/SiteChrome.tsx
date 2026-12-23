@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { Menu, X } from 'lucide-react';
 import { APP_URL, company, footerNav, mainNav } from '../data/site';
+import { SeasonGarland } from './Seasonal';
 
 /** The founder's SVG logo (viewBox 520 x 450). */
 const LOGO = '/brand/awaitsi-logo.svg';
@@ -66,6 +67,7 @@ export function SiteHeader() {
           </div>
         </nav>
       )}
+      <SeasonGarland />
     </header>
   );
 }
