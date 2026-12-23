@@ -38,6 +38,17 @@ test.describe('pages', () => {
     });
   }
 
+  test('every page is served at its canonical URL with no redirect, and with a trailing slash too', async ({ request }) => {
+    for (const [path, h1] of pages) {
+      if (path === '/') continue;
+      const res = await request.get(path, { maxRedirects: 0 });
+      expect(res.status(), `${path} must not redirect`).toBe(200);
+      expect(await res.text()).toMatch(h1);
+      const slash = await request.get(`${path}/`, { maxRedirects: 0 });
+      expect(slash.status(), `${path}/ still works`).toBe(200);
+    }
+  });
+
   test('pages are pre-rendered: the HTML contains the content before JavaScript runs', async ({ request }) => {
     const html = await (await request.get('/pricing')).text();
     expect(html).toContain('Plans and prices');
