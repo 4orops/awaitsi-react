@@ -1,7 +1,9 @@
 /**
  * Serves build/client the way Netlify does, for the Playwright tests:
- *  - /pricing → build/client/pricing/index.html (pre-rendered page)
  *  - files that exist are served as-is
+ *  - /pricing → build/client/pricing.html if it exists (written by scripts/flat-html.mjs)
+ *  - /pricing with only pricing/index.html → 301 to /pricing/ (what Netlify does)
+ *  - /pricing/ → build/client/pricing/index.html
  *  - anything else → __spa-fallback.html with status 404 (netlify.toml's last rule)
  *  - /api/* is proxied to the local API (server.mjs on port 3001)
  * `vite preview` cannot be used: it answers every page URL with the home page's HTML.
@@ -25,15 +27,12 @@ const TYPES = {
   '.json': 'application/json',
 };
 
-function file(path) {
+function isFile(path) {
   try {
-    const s = statSync(path);
-    if (s.isFile()) return path;
-    if (s.isDirectory()) return file(join(path, 'index.html'));
+    return statSync(path).isFile();
   } catch {
-    /* not found */
+    return false;
   }
-  return null;
 }
 
 function send(res, path, status = 200) {
@@ -59,9 +58,19 @@ http
       req.pipe(upstream);
       return;
     }
-    const target = normalize(join(ROOT, decodeURIComponent(url.pathname)));
-    const found = target.startsWith(ROOT) ? file(target) : null;
-    if (found) return send(res, found);
+    const pathname = decodeURIComponent(url.pathname);
+    const target = normalize(join(ROOT, pathname));
+    if (!target.startsWith(ROOT)) return send(res, join(ROOT, '__spa-fallback.html'), 404);
+    if (isFile(target)) return send(res, target);
+    if (pathname.endsWith('/')) {
+      if (isFile(join(target, 'index.html'))) return send(res, join(target, 'index.html'));
+    } else {
+      if (isFile(`${target}.html`)) return send(res, `${target}.html`);
+      if (isFile(join(target, 'index.html'))) {
+        res.writeHead(301, { Location: `${pathname}/${url.search}` });
+        return res.end();
+      }
+    }
     send(res, join(ROOT, '__spa-fallback.html'), 404);
   })
   .listen(PORT, () => console.log(`serving build/client on http://localhost:${PORT}`));

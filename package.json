@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "concurrently \"react-router dev\" \"npm run start:api\"",
     "start:api": "node --watch server.mjs",
-    "build": "react-router build",
+    "build": "react-router build && node scripts/flat-html.mjs",
     "lint": "eslint .",
     "preview": "vite preview --outDir build/client",
     "test:unit": "node --test tests/unit/notify.unit.mjs tests/unit/db.unit.mjs",
